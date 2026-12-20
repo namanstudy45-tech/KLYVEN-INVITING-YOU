@@ -1,0 +1,6 @@
+{
+  "name": "KLYVEN Annual Meeting",
+  "description": "Interactive 3D WebGL cinematic presentation deck for the KLYVEN Annual Meeting on 30 December 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

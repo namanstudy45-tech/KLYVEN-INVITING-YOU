@@ -1,0 +1,2196 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1280, initial-scale=1.0">
+  <title>KLYVEN Annual Meeting — Presentation Deck (30 December 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background-color: #080B12;
+      color: #F5F8FF;
+      font-family: 'Plus Jakarta Sans', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .deck {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      background-color: #080B12;
+      overflow: hidden;
+      perspective: 1800px;
+    }
+
+    /* 3D WebGL Cinematic Canvas */
+    #webglStage {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Intro HUD */
+    .intro-hud {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px 64px;
+      opacity: 1;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .intro-hud.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .intro-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .intro-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(17, 23, 34, 0.72);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(84, 200, 255, 0.28);
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #54C8FF;
+    }
+
+    .intro-skip {
+      pointer-events: auto;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(17, 23, 34, 0.82);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(84, 200, 255, 0.35);
+      color: #F5F8FF;
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .intro-skip:hover {
+      background: rgba(23, 105, 232, 0.35);
+      border-color: #54C8FF;
+    }
+
+    .intro-caption-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .intro-caption {
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: #B8E9FF;
+      text-shadow: 0 2px 16px rgba(8, 11, 18, 0.9);
+      transition: opacity 0.35s ease;
+    }
+
+    .intro-timeline {
+      width: 240px;
+      height: 2px;
+      background: rgba(84, 200, 255, 0.18);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .intro-timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1769E8, #54C8FF, #A5E8D1);
+      box-shadow: 0 0 10px #54C8FF;
+    }
+
+    /* 3D Paper Unfold Wrapper for the Deck UI */
+    .deck-3d-shell {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      transform-style: preserve-3d;
+      transform-origin: center center;
+      opacity: 0;
+      transform: perspective(1800px) rotateX(14deg) scale(0.8) translateZ(-120px);
+      pointer-events: none;
+      transition:
+        opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .deck-3d-shell.is-open {
+      opacity: 1;
+      transform: perspective(1800px) rotateX(0deg) scale(1) translateZ(0px);
+      pointer-events: auto;
+    }
+
+    .deck-3d-shell::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(84, 200, 255, 0.16) 45%,
+        rgba(165, 232, 209, 0.22) 50%,
+        rgba(84, 200, 255, 0.12) 55%,
+        transparent 100%
+      );
+      transform: translateX(-110%);
+      opacity: 0;
+    }
+
+    .deck-3d-shell.is-open::after {
+      animation: portalSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+
+    @keyframes portalSweep {
+      0% { transform: translateX(-110%); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateX(110%); opacity: 0; }
+    }
+
+    /* Ambient Caustic Light Layer */
+    .ambient-bg {
+      position: absolute;
+      inset: -4%;
+      width: 108%;
+      height: 108%;
+      object-fit: cover;
+      opacity: 0.38;
+      pointer-events: none;
+      z-index: 0;
+      animation: ambientDrift 22s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    @keyframes ambientDrift {
+      0% {
+        transform: scale(1.02) translate3d(0px, 0px, 0);
+      }
+      50% {
+        transform: scale(1.07) translate3d(-18px, -10px, 0);
+      }
+      100% {
+        transform: scale(1.04) translate3d(14px, 12px, 0);
+      }
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+      will-change: transform, opacity;
+    }
+
+    .ambient-orb-1 {
+      width: 520px;
+      height: 520px;
+      top: -120px;
+      right: -80px;
+      background: radial-gradient(circle, rgba(23, 105, 232, 0.42) 0%, rgba(84, 200, 255, 0.12) 45%, transparent 72%);
+      animation: orbFloat1 16s ease-in-out infinite alternate;
+    }
+
+    .ambient-orb-2 {
+      width: 440px;
+      height: 440px;
+      bottom: -140px;
+      left: -60px;
+      background: radial-gradient(circle, rgba(84, 200, 255, 0.25) 0%, rgba(165, 232, 209, 0.12) 45%, transparent 72%);
+      animation: orbFloat2 20s ease-in-out infinite alternate;
+    }
+
+    @keyframes orbFloat1 {
+      0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.4; }
+      100% { transform: translate3d(-70px, 50px, 0) scale(1.18); opacity: 0.62; }
+    }
+
+    @keyframes orbFloat2 {
+      0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.35; }
+      100% { transform: translate3d(80px, -40px, 0) scale(1.15); opacity: 0.55; }
+    }
+
+    .ambient-scrim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at 72% 35%,
+        rgba(8, 11, 18, 0.32) 0%,
+        rgba(8, 11, 18, 0.84) 60%,
+        rgba(8, 11, 18, 0.96) 100%
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Precision Outer Frame + Animated Progress Bar */
+    .deck-frame {
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(84, 200, 255, 0.16);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .deck-progress-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(84, 200, 255, 0.08);
+      z-index: 11;
+      pointer-events: none;
+    }
+
+    .deck-progress-fill {
+      height: 100%;
+      width: 16.666%;
+      background: linear-gradient(90deg, #1769E8 0%, #54C8FF 75%, #A5E8D1 100%);
+      box-shadow: 0 0 12px rgba(84, 200, 255, 0.8);
+      transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Persistent Top Chrome */
+    .deck-header {
+      position: absolute;
+      top: 40px;
+      left: 64px;
+      right: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 8;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-k-mark {
+      filter: drop-shadow(0 0 10px rgba(84, 200, 255, 0.25));
+      animation: logoGlow 4.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes logoGlow {
+      0% { filter: drop-shadow(0 0 6px rgba(84, 200, 255, 0.2)); }
+      100% { filter: drop-shadow(0 0 16px rgba(84, 200, 255, 0.55)); }
+    }
+
+    .deck-meta {
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #A8B2C3;
+    }
+
+    .deck-meta span {
+      color: #54C8FF;
+      margin-left: 10px;
+    }
+
+    /* Slides Container */
+    .slides-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      perspective: 1800px;
+      transform-style: preserve-3d;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 120px 64px 96px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transform-style: preserve-3d;
+      opacity: 0;
+      transform: translate3d(140px, 0, -240px) rotateY(22deg) scale(0.92);
+      filter: blur(8px);
+      pointer-events: none;
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotateY(0deg) scale(1);
+      filter: blur(0px);
+      pointer-events: auto;
+    }
+
+    .slide.is-prev {
+      opacity: 0;
+      transform: translate3d(-140px, 0, -240px) rotateY(-22deg) scale(0.92);
+      filter: blur(8px);
+    }
+
+    /* Staggered Slide Element Entrances */
+    .slide .eyebrow,
+    .slide .slide-title,
+    .slide .slide-subtitle,
+    .slide .hero-date-pill,
+    .slide .glass-card,
+    .slide .leader-card,
+    .slide .team-card,
+    .slide .pillar-card {
+      opacity: 0;
+      transform: translate3d(0, 26px, 0);
+      transition:
+        opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.3s ease,
+        box-shadow 0.35s ease;
+    }
+
+    .slide .eyebrow-bar {
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+    }
+
+    .slide.is-active .eyebrow {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.06s;
+    }
+
+    .slide.is-active .eyebrow-bar {
+      transform: scaleX(1);
+    }
+
+    .slide.is-active .slide-title {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.14s;
+    }
+
+    .slide.is-active .slide-subtitle {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.24s;
+    }
+
+    .slide.is-active .hero-date-pill {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.34s;
+    }
+
+    /* Staggered Grid Cards */
+    .slide.is-active .glass-card:nth-child(1),
+    .slide.is-active .leader-card:nth-child(1),
+    .slide.is-active .team-card:nth-child(1),
+    .slide.is-active .pillar-card:nth-child(1) {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.22s;
+    }
+
+    .slide.is-active .glass-card:nth-child(2),
+    .slide.is-active .leader-card:nth-child(2),
+    .slide.is-active .team-card:nth-child(2),
+    .slide.is-active .pillar-card:nth-child(2) {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.34s;
+    }
+
+    .slide.is-active .glass-card:nth-child(3),
+    .slide.is-active .team-card:nth-child(3),
+    .slide.is-active .pillar-card:nth-child(3) {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.46s;
+    }
+
+    .slide.is-active .glass-card:nth-child(4) {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition-delay: 0.58s;
+    }
+
+    /* Specular Sheen Sweep on Cards */
+    .glass-card,
+    .leader-card,
+    .team-card,
+    .pillar-card {
+      position: relative;
+      overflow: hidden;
+      --mx: 50%;
+      --my: 50%;
+    }
+
+    .glass-card::before,
+    .leader-card::before,
+    .team-card::before,
+    .pillar-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        340px circle at var(--mx) var(--my),
+        rgba(84, 200, 255, 0.14),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .glass-card::after,
+    .leader-card::after,
+    .team-card::after,
+    .pillar-card::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -65%;
+      width: 45%;
+      height: 200%;
+      background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(184, 233, 255, 0.12) 50%,
+        transparent 100%
+      );
+      transform: rotate(20deg) translateX(-120%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .slide.is-active .glass-card::after,
+    .slide.is-active .leader-card::after,
+    .slide.is-active .team-card::after,
+    .slide.is-active .pillar-card::after {
+      animation: cardSheen 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+    }
+
+    @keyframes cardSheen {
+      0% { transform: rotate(20deg) translateX(-120%); opacity: 0; }
+      25% { opacity: 1; }
+      100% { transform: rotate(20deg) translateX(460%); opacity: 0; }
+    }
+
+    .glass-card:hover::before,
+    .leader-card:hover::before,
+    .team-card:hover::before,
+    .pillar-card:hover::before {
+      opacity: 1;
+    }
+
+    .glass-card:hover,
+    .team-card:hover,
+    .pillar-card:hover {
+      transform: translate3d(0, -6px, 0) !important;
+      transition-delay: 0s !important;
+      border-color: rgba(84, 200, 255, 0.48);
+      box-shadow: inset 0 1px 0 rgba(184, 233, 255, 0.28), 0 24px 48px rgba(8, 11, 18, 0.65), 0 0 24px rgba(23, 105, 232, 0.22);
+    }
+
+    .leader-card:hover {
+      transform: translate3d(0, -6px, 0) !important;
+      transition-delay: 0s !important;
+      border-color: rgba(165, 232, 209, 0.58);
+      box-shadow: inset 0 1px 0 rgba(245, 248, 255, 0.32), 0 28px 56px rgba(0, 0, 0, 0.65), 0 0 28px rgba(165, 232, 209, 0.16);
+    }
+
+    /* Shared Typography */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #54C8FF;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow-bar {
+      width: 28px;
+      height: 2px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, #1769E8 0%, #54C8FF 65%, #A5E8D1 100%);
+    }
+
+    .slide-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 52px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: #F5F8FF;
+      margin-bottom: 16px;
+    }
+
+    .slide-subtitle {
+      font-family: 'Manrope', sans-serif;
+      font-size: 19px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: #A8B2C3;
+      max-width: 680px;
+    }
+
+    /* Slide 1: Hero Title (Split Architectural Layout) */
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      align-items: center;
+      gap: 48px;
+      width: 100%;
+    }
+
+    .hero-title {
+      font-size: 74px;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      background: linear-gradient(110deg, #FFFFFF 0%, #D6E6FF 40%, #54C8FF 52%, #FFFFFF 64%, #D6E6FF 100%);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 22px;
+      animation: heroShimmer 6.5s ease-in-out infinite;
+    }
+
+    @keyframes heroShimmer {
+      0%, 100% { background-position: 0% center; }
+      50% { background-position: 100% center; }
+    }
+
+    .hero-date-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(18, 58, 120, 0.45) 0%, rgba(17, 23, 34, 0.78) 100%);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(84, 200, 255, 0.28);
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #F5F8FF;
+      width: fit-content;
+      margin-top: 18px;
+    }
+
+    .hero-crest-wrap {
+      position: relative;
+      width: 340px;
+      height: 340px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-orbit {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px dashed rgba(84, 200, 255, 0.28);
+      animation: spinSlow 24s linear infinite;
+    }
+
+    .hero-orbit-inner {
+      position: absolute;
+      inset: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(165, 232, 209, 0.22);
+      animation: spinSlow 16s linear infinite reverse;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .hero-crest-card {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      border-radius: 32px;
+      background: linear-gradient(145deg, rgba(17, 23, 34, 0.85) 0%, rgba(18, 58, 120, 0.45) 100%);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(84, 200, 255, 0.35);
+      box-shadow: inset 0 1px 0 rgba(184, 233, 255, 0.25), 0 28px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(23, 105, 232, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transform: rotate(-6deg);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hero-crest-card:hover {
+      transform: rotate(0deg) scale(1.04);
+    }
+
+    .hero-crest-label {
+      font-family: 'Manrope', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      color: #A5E8D1;
+      text-transform: uppercase;
+    }
+
+    .date-dot {
+      position: relative;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #A5E8D1;
+      box-shadow: 0 0 10px rgba(165, 232, 209, 0.8);
+    }
+
+    .date-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(165, 232, 209, 0.7);
+      animation: dotPulse 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes dotPulse {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* Slide 2: Agenda Grid */
+    .agenda-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-top: 28px;
+    }
+
+    .glass-card {
+      padding: 26px 30px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(17, 23, 34, 0.76) 0%, rgba(18, 58, 120, 0.24) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(84, 200, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(184, 233, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .glass-card.is-elite {
+      border-color: rgba(165, 232, 209, 0.32);
+      background: linear-gradient(135deg, rgba(17, 23, 34, 0.78) 0%, rgba(18, 58, 120, 0.38) 100%);
+    }
+
+    .agenda-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .agenda-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(23, 105, 232, 0.22);
+      border: 1px solid rgba(84, 200, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #54C8FF;
+    }
+
+    .glass-card.is-elite .agenda-icon-box {
+      border-color: rgba(165, 232, 209, 0.38);
+      color: #A5E8D1;
+    }
+
+    .agenda-num {
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: #54C8FF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(84, 200, 255, 0.08);
+      border: 1px solid rgba(84, 200, 255, 0.18);
+    }
+
+    .agenda-heading {
+      font-size: 22px;
+      font-weight: 700;
+      color: #F5F8FF;
+      margin-bottom: 6px;
+    }
+
+    .agenda-desc {
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      color: #A8B2C3;
+      line-height: 1.5;
+    }
+
+    /* Slide 3: Founding Leadership (Elite Sapphire-Glass) */
+    .founders-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+      margin-top: 30px;
+    }
+
+    .leader-card {
+      height: 296px;
+      border-radius: 22px;
+      padding: 34px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 88% 18%, rgba(165, 232, 209, 0.14), transparent 46%),
+        linear-gradient(135deg, rgba(17, 23, 34, 0.78) 0%, rgba(18, 58, 120, 0.42) 100%);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(165, 232, 209, 0.34);
+      box-shadow: inset 0 1px 0 rgba(245, 248, 255, 0.22), 0 24px 50px rgba(0, 0, 0, 0.48);
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .monogram-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #F5F8FF;
+      background: linear-gradient(135deg, rgba(23, 105, 232, 0.42), rgba(165, 232, 209, 0.2));
+      border: 1px solid rgba(165, 232, 209, 0.42);
+      box-shadow: 0 8px 20px rgba(8, 11, 18, 0.4);
+    }
+
+    .monogram-badge.is-standard {
+      width: 46px;
+      height: 46px;
+      font-size: 16px;
+      background: linear-gradient(135deg, rgba(23, 105, 232, 0.38), rgba(84, 200, 255, 0.16));
+      border-color: rgba(84, 200, 255, 0.38);
+    }
+
+    .leader-notch {
+      width: 30px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(84, 200, 255, 0.65), rgba(165, 232, 209, 0.85));
+    }
+
+    .leader-name {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #F5F8FF;
+      margin-bottom: 12px;
+    }
+
+    .leader-role {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: #A5E8D1;
+    }
+
+    /* Slide 4: Core Team (Standard Cobalt/Cyan Glass — No Ice Mint) */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      margin-top: 30px;
+    }
+
+    .team-card {
+      height: 276px;
+      border-radius: 20px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 86% 16%, rgba(84, 200, 255, 0.12), transparent 48%),
+        linear-gradient(135deg, rgba(17, 23, 34, 0.76) 0%, rgba(23, 105, 232, 0.24) 100%);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(84, 200, 255, 0.26);
+      box-shadow: inset 0 1px 0 rgba(184, 233, 255, 0.18), 0 20px 44px rgba(0, 0, 0, 0.42);
+    }
+
+    .team-notch {
+      width: 24px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(23, 105, 232, 0.7), rgba(84, 200, 255, 0.85));
+    }
+
+    .team-name {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #F5F8FF;
+      margin-bottom: 10px;
+    }
+
+    .team-role {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #54C8FF;
+    }
+
+    /* Slide 5: Strategic Pillars (Architectural Monoliths) */
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 30px;
+    }
+
+    .pillar-card {
+      height: 290px;
+      padding: 30px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, rgba(17, 23, 34, 0.78) 0%, rgba(18, 58, 120, 0.28) 100%);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(84, 200, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(184, 233, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pillar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .pillar-tag {
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      color: #54C8FF;
+    }
+
+    .pillar-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #F5F8FF;
+      margin-bottom: 10px;
+    }
+
+    .pillar-copy {
+      font-family: 'Manrope', sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #A8B2C3;
+    }
+
+    .pillar-foot {
+      padding-top: 14px;
+      border-top: 1px solid rgba(84, 200, 255, 0.14);
+      font-family: 'Manrope', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: #B8E9FF;
+      text-transform: uppercase;
+    }
+
+    /* Slide 6: Centered Closing Stage */
+    .closing-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      width: 100%;
+    }
+
+    .closing-emblem {
+      width: 72px;
+      height: 72px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(17, 23, 34, 0.85), rgba(18, 58, 120, 0.45));
+      border: 1px solid rgba(84, 200, 255, 0.35);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), 0 0 32px rgba(84, 200, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .closing-cta {
+      margin-top: 26px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(23, 105, 232, 0.35), rgba(84, 200, 255, 0.18));
+      border: 1px solid rgba(84, 200, 255, 0.45);
+      color: #F5F8FF;
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .closing-cta:hover {
+      background: linear-gradient(135deg, rgba(23, 105, 232, 0.55), rgba(84, 200, 255, 0.3));
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(23, 105, 232, 0.35);
+    }
+
+    /* Persistent Bottom Controls */
+    .deck-footer {
+      position: absolute;
+      bottom: 36px;
+      left: 64px;
+      right: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 8;
+    }
+
+    .footer-tagline {
+      font-family: 'Manrope', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(168, 178, 195, 0.7);
+    }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slide-counter {
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #A8B2C3;
+      margin-right: 6px;
+    }
+
+    .nav-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(17, 23, 34, 0.8);
+      border: 1px solid rgba(84, 200, 255, 0.24);
+      color: #F5F8FF;
+      font-family: 'Manrope', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(23, 105, 232, 0.28);
+      border-color: rgba(84, 200, 255, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.is-playing {
+      border-color: rgba(165, 232, 209, 0.6);
+      color: #A5E8D1;
+      background: rgba(18, 58, 120, 0.42);
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(168, 178, 195, 0.3);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .dot.is-active {
+      width: 20px;
+      border-radius: 999px;
+      background: #54C8FF;
+      box-shadow: 0 0 10px rgba(84, 200, 255, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" tabindex="0" id="deck">
+    <img class="ambient-bg" src="https://lh3.googleusercontent.com/aida/ALJJyrBKGsi5IpvYZEuid0eHQYuAPhJkvXoEdADgJlOV-w0KdgQOrvIu2AYRwFhHUp_PovRRy6sYUkgMw6vyEyhGo9zVb4F47YD35srI5GwOIrLEwgCo74OrUi-9m6lRWCEJHlzZxNxQl2dHT7AzxgQAAM7wIjAmMitBW3HnQKvGenlKK-TSTx2A-P937qHAL97a6T31hQXF7nXCpsY4Ohh4_2j2-oFJg8kiP9eC7iEtMkkixbxJUkhZ0ToRG_5A0ERJ3A" alt data-stitch-original-src="0fee1cd84478912f===../images/klyven_caustic_studio.jpg">
+    <div class="ambient-orb ambient-orb-1" id="orb1"></div>
+    <div class="ambient-orb ambient-orb-2" id="orb2"></div>
+    <div class="ambient-scrim"></div>
+
+    <!-- Real-time 3D WebGL Stage -->
+    <canvas id="webglStage" width="1280" height="720"></canvas>
+
+    <!-- 3D Cinematic Intro HUD -->
+    <div class="intro-hud" id="introHud">
+      <div class="intro-top">
+        <div class="intro-badge">KLYVEN · 3D CINEMATIC</div>
+        <button class="intro-skip" id="skipIntroBtn" type="button">Skip Intro →</button>
+      </div>
+      <div class="intro-caption-wrap">
+        <div class="intro-caption" id="introCaption">INITIALIZING KLYVEN GLOBE</div>
+        <div class="intro-timeline">
+          <div class="intro-timeline-fill" id="introTimelineFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Unfolding Presentation Shell -->
+    <div class="deck-3d-shell" id="deckShell">
+      <div class="deck-frame"></div>
+      <div class="deck-progress-track">
+        <div class="deck-progress-fill" id="progressFill"></div>
+      </div>
+
+      <!-- Top Chrome -->
+      <header class="deck-header">
+        <div class="brand-lockup" aria-label="KLYVEN">
+          <svg class="brand-k-mark" width="24" height="28" viewBox="0 0 56 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 12.5L21 2V40L8 55V12.5Z" fill="#54C8FF"></path>
+            <path d="M21 31.5L31 24.5L51 58.5H39.5C37.2 58.5 35.4 57.4 34 55.6L21 38.5V31.5Z" fill="#1769E8"></path>
+            <path d="M8 55L36.5 14H51L17.5 49.5L8 55Z" fill="#54C8FF"></path>
+          </svg>
+          <svg width="112" height="16" viewBox="0 0 272 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0 4H5.2V36H0V4Z" fill="#F5F8FF"></path>
+            <path d="M5.2 21.5L22.5 4H29.5L11.2 22.2L30 36H22.8L5.2 22.5V21.5Z" fill="#F5F8FF"></path>
+            <path d="M18.6 7.9L22.5 4H29.5L23.1 10.4L18.6 7.9Z" fill="#54C8FF"></path>
+            <path d="M46 4H51.2V31.2H73V36H46V4Z" fill="#F5F8FF"></path>
+            <path d="M87 4H93.2L103.5 19.6L113.8 4H120L106.1 24.2V36H100.9V24.2L87 4Z" fill="#F5F8FF"></path>
+            <path d="M134 4H139.8L150.5 29.8L161.2 4H167L153.1 36H147.9L134 4Z" fill="#F5F8FF"></path>
+            <path d="M184 4H212V8.8H184V4Z" fill="#F5F8FF"></path>
+            <path d="M184 17.6H208.5V22.4H184V17.6Z" fill="#F5F8FF"></path>
+            <path d="M184 31.2H212V36H184V31.2Z" fill="#F5F8FF"></path>
+            <path d="M230 4H235.5L257.8 28.4V4H263V36H257.5L235.2 11.6V36H230V4Z" fill="#F5F8FF"></path>
+          </svg>
+        </div>
+        <div class="deck-meta">ANNUAL MEETING <span>30 DEC 2026</span></div>
+      </header>
+
+      <!-- Slides -->
+      <div class="slides-viewport">
+        <!-- Slide 1: Title -->
+        <section class="slide is-active">
+          <div class="hero-split">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-bar"></span>KLYVEN</div>
+              <h1 class="slide-title hero-title">Annual Meeting</h1>
+              <p class="slide-subtitle">
+                Technology with clarity. Innovation without noise.
+              </p>
+              <div class="hero-date-pill">
+                <span class="date-dot"></span>
+                <span>30 December 2026</span>
+              </div>
+            </div>
+            <div class="hero-crest-wrap">
+              <div class="hero-orbit"></div>
+              <div class="hero-orbit-inner"></div>
+              <div class="hero-crest-card">
+                <svg width="64" height="74" viewBox="0 0 56 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M8 12.5L21 2V40L8 55V12.5Z" fill="#54C8FF"></path>
+                  <path d="M21 31.5L31 24.5L51 58.5H39.5C37.2 58.5 35.4 57.4 34 55.6L21 38.5V31.5Z" fill="#1769E8"></path>
+                  <path d="M8 55L36.5 14H51L17.5 49.5L8 55Z" fill="#54C8FF"></path>
+                </svg>
+                <span class="hero-crest-label">KLYVEN · 2026</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 2: Agenda -->
+        <section class="slide">
+          <div class="eyebrow"><span class="eyebrow-bar"></span>01 · Overview</div>
+          <h2 class="slide-title">Meeting Agenda</h2>
+          <div class="agenda-grid">
+            <div class="glass-card is-elite">
+              <div class="agenda-top">
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"></polygon></svg>
+                </div>
+                <div class="agenda-num">01 · OPENING</div>
+              </div>
+              <div>
+                <div class="agenda-heading">Opening &amp; Vision</div>
+                <p class="agenda-desc">Reflecting on our foundation and aligning on KLYVEN’s direction.</p>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="agenda-top">
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                </div>
+                <div class="agenda-num">02 · PEOPLE</div>
+              </div>
+              <div>
+                <div class="agenda-heading">Leadership &amp; Team</div>
+                <p class="agenda-desc">Recognizing the founders and core leads driving execution.</p>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="agenda-top">
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+                </div>
+                <div class="agenda-num">03 · STRATEGY</div>
+              </div>
+              <div>
+                <div class="agenda-heading">2027 Strategic Priorities</div>
+                <p class="agenda-desc">Product architecture, brand growth, and operational focus.</p>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="agenda-top">
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
+                <div class="agenda-num">04 · CLOSING</div>
+              </div>
+              <div>
+                <div class="agenda-heading">Open Discussion &amp; Closing</div>
+                <p class="agenda-desc">Team Q&amp;A, next milestones, and key commitments.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 3: Founding Leadership -->
+        <section class="slide">
+          <div class="eyebrow"><span class="eyebrow-bar"></span>02 · Leadership</div>
+          <h2 class="slide-title">Founding Leadership</h2>
+          <div class="founders-grid">
+            <div class="leader-card">
+              <div class="card-top-row">
+                <div class="monogram-badge">NS</div>
+                <div class="leader-notch"></div>
+              </div>
+              <div>
+                <div class="leader-name">Naman Sharma</div>
+                <div class="leader-role"><span class="eyebrow-bar"></span>FOUNDER</div>
+              </div>
+            </div>
+            <div class="leader-card">
+              <div class="card-top-row">
+                <div class="monogram-badge">AM</div>
+                <div class="leader-notch"></div>
+              </div>
+              <div>
+                <div class="leader-name">Ayush Mishra</div>
+                <div class="leader-role"><span class="eyebrow-bar"></span>FOUNDER</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 4: Core Team -->
+        <section class="slide">
+          <div class="eyebrow"><span class="eyebrow-bar"></span>03 · Core Team</div>
+          <h2 class="slide-title">People &amp; Growth</h2>
+          <div class="team-grid">
+            <div class="team-card">
+              <div class="card-top-row">
+                <div class="monogram-badge is-standard">AF</div>
+                <div class="team-notch"></div>
+              </div>
+              <div>
+                <div class="team-name">Alina Farooqui</div>
+                <div class="team-role">HR</div>
+              </div>
+            </div>
+            <div class="team-card">
+              <div class="card-top-row">
+                <div class="monogram-badge is-standard">VP</div>
+                <div class="team-notch"></div>
+              </div>
+              <div>
+                <div class="team-name">Vinayak Pandey</div>
+                <div class="team-role">MARKETING LEADER</div>
+              </div>
+            </div>
+            <div class="team-card">
+              <div class="card-top-row">
+                <div class="monogram-badge is-standard">KK</div>
+                <div class="team-notch"></div>
+              </div>
+              <div>
+                <div class="team-name">Kritarth Kesarwani</div>
+                <div class="team-role">MARKETING &amp; CREATIVE</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 5: Strategic Pillars -->
+        <section class="slide">
+          <div class="eyebrow"><span class="eyebrow-bar"></span>04 · Direction</div>
+          <h2 class="slide-title">Looking Ahead to 2027</h2>
+          <div class="pillars-grid">
+            <div class="pillar-card">
+              <div class="pillar-head">
+                <div class="pillar-tag">CREATE</div>
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                </div>
+              </div>
+              <div>
+                <div class="pillar-title">Product &amp; AI Systems</div>
+                <p class="pillar-copy">Build intentional technology with clear architecture and precision.</p>
+              </div>
+              <div class="pillar-foot">SYSTEMS &amp; ARCHITECTURE</div>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-head">
+                <div class="pillar-tag">CONNECT</div>
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                </div>
+              </div>
+              <div>
+                <div class="pillar-title">Brand &amp; Presence</div>
+                <p class="pillar-copy">Grow KLYVEN’s voice through cohesive creative and market outreach.</p>
+              </div>
+              <div class="pillar-foot">BRAND &amp; MARKET VOICE</div>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-head">
+                <div class="pillar-tag">ELEVATE</div>
+                <div class="agenda-icon-box">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                </div>
+              </div>
+              <div>
+                <div class="pillar-title">Team &amp; Craft</div>
+                <p class="pillar-copy">Raise the bar on execution, communication, and leadership.</p>
+              </div>
+              <div class="pillar-foot">CRAFT &amp; EXECUTION</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 6: Closing -->
+        <section class="slide">
+          <div class="closing-stage">
+            <div class="closing-emblem">
+              <svg width="32" height="36" viewBox="0 0 56 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 12.5L21 2V40L8 55V12.5Z" fill="#54C8FF"></path>
+                <path d="M21 31.5L31 24.5L51 58.5H39.5C37.2 58.5 35.4 57.4 34 55.6L21 38.5V31.5Z" fill="#1769E8"></path>
+                <path d="M8 55L36.5 14H51L17.5 49.5L8 55Z" fill="#54C8FF"></path>
+              </svg>
+            </div>
+            <div class="eyebrow"><span class="eyebrow-bar"></span>30 December 2026</div>
+            <h2 class="slide-title hero-title">Thank You</h2>
+            <p class="slide-subtitle">
+              Join us as we shape what comes next.
+            </p>
+            <button class="closing-cta" type="button" onclick="replayIntro()">Replay 3D Experience</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Navigation -->
+      <footer class="deck-footer">
+        <p class="footer-tagline">CREATE • CONNECT • ELEVATE</p>
+        <div class="deck-controls">
+          <span class="slide-counter" id="slideCounter">01 / 06</span>
+          <button class="nav-btn" id="replayIntroBtn" type="button">3D Intro</button>
+          <button class="nav-btn" id="autoBtn" type="button">Auto</button>
+          <button class="nav-btn" id="prevBtn" type="button">Prev</button>
+          <div class="dots" id="dots"></div>
+          <button class="nav-btn" id="nextBtn" type="button">Next</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    const deck = document.getElementById('deck');
+    const deckShell = document.getElementById('deckShell');
+    const introHud = document.getElementById('introHud');
+    const introCaption = document.getElementById('introCaption');
+    const introTimelineFill = document.getElementById('introTimelineFill');
+    const skipIntroBtn = document.getElementById('skipIntroBtn');
+    const replayIntroBtn = document.getElementById('replayIntroBtn');
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsContainer = document.getElementById('dots');
+    const counter = document.getElementById('slideCounter');
+    const progressFill = document.getElementById('progressFill');
+    const autoBtn = document.getElementById('autoBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const interactiveCards = document.querySelectorAll('.glass-card, .leader-card, .team-card, .pillar-card');
+    let current = 0;
+    let autoTimer = null;
+
+    const dots = slides.map((_, idx) => {
+      const dot = document.createElement('span');
+      dot.className = 'dot' + (idx === 0 ? ' is-active' : '');
+      dot.addEventListener('click', () => {
+        stopAuto();
+        goTo(idx);
+      });
+      dotsContainer.appendChild(dot);
+      return dot;
+    });
+
+    function goTo(index) {
+      current = ((index % slides.length) + slides.length) % slides.length;
+      slides.forEach((s, idx) => {
+        s.classList.toggle('is-active', idx === current);
+        s.classList.toggle('is-prev', idx < current);
+      });
+      dots.forEach((d, idx) => d.classList.toggle('is-active', idx === current));
+      counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      progressFill.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    function stopAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      autoBtn.classList.remove('is-playing');
+      autoBtn.textContent = 'Auto';
+    }
+
+    function toggleAuto() {
+      if (autoTimer) {
+        stopAuto();
+      } else {
+        autoBtn.classList.add('is-playing');
+        autoBtn.textContent = 'Pause';
+        autoTimer = setInterval(() => {
+          goTo(current + 1);
+        }, 4200);
+      }
+    }
+
+    autoBtn.addEventListener('click', toggleAuto);
+    prevBtn.addEventListener('click', () => {
+      stopAuto();
+      goTo(current - 1);
+    });
+    nextBtn.addEventListener('click', () => {
+      stopAuto();
+      goTo(current + 1);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        stopAuto();
+        goTo(current + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stopAuto();
+        goTo(current - 1);
+      }
+    });
+
+    interactiveCards.forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        card.style.setProperty('--mx', `${x}%`);
+        card.style.setProperty('--my', `${y}%`);
+      });
+    });
+
+    /* =========================================================================
+       HIGH-FI THREE.JS 3D CINEMATIC ENGINE
+       Act 1: Holographic Point-Cloud Globe + Comet Trail
+       Act 2: Drop into God-Ray Midnight Forest + Energy Shockwave
+       Act 3: 2-Jointed Articulated Falcon -> Morphs into Branded 3D Paper
+       Act 4: 3D Hinged Paper Folio Opens into the Live Presentation Deck
+    ========================================================================= */
+    const INTRO_DURATION = 9.8;
+    let introElapsed = 0;
+    let introFinished = false;
+    let mouseNX = 0;
+    let mouseNY = 0;
+    let slideTargetYaw = 0;
+
+    deck.addEventListener('mousemove', (e) => {
+      const rect = deck.getBoundingClientRect();
+      mouseNX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      mouseNY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    });
+
+    const origGoTo = goTo;
+    goTo = function (index) {
+      origGoTo(index);
+      slideTargetYaw = (current - 2.5) * 0.14;
+    };
+
+    function openDeckShell() {
+      const wasOpen = deckShell.classList.contains('is-open');
+      introFinished = true;
+      introHud.classList.add('is-hidden');
+      deckShell.classList.add('is-open');
+      if (!wasOpen) {
+        const activeSlide = slides[current];
+        if (activeSlide) {
+          activeSlide.classList.remove('is-active');
+          void activeSlide.offsetWidth;
+          activeSlide.classList.add('is-active');
+        }
+      }
+    }
+
+    function replayIntro() {
+      stopAuto();
+      introElapsed = 0;
+      introFinished = false;
+      deckShell.classList.remove('is-open');
+      introHud.classList.remove('is-hidden');
+      introCaption.textContent = 'ENTERING KLYVEN ORBIT';
+    }
+
+    skipIntroBtn.addEventListener('click', () => {
+      introElapsed = INTRO_DURATION;
+      openDeckShell();
+    });
+
+    replayIntroBtn.addEventListener('click', replayIntro);
+
+    if (window.THREE) {
+      const canvas = document.getElementById('webglStage');
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(1280, 720, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.25;
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x060911, 0.024);
+
+      const camera = new THREE.PerspectiveCamera(46, 1280 / 720, 0.1, 240);
+      camera.position.set(0, 8, 28);
+
+      // Helper: Soft Radial Glow Texture for Volumetric Bloom
+      function createGlowTexture(c1, c2) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 128);
+        g.addColorStop(0, c1);
+        g.addColorStop(0.35, c2);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // Helper: Branded 3D Paper Folio Texture
+      function createPaperTexture(side) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#0C121E');
+        grad.addColorStop(1, '#123A78');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = 'rgba(84, 200, 255, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(18, 18, 476, 476);
+
+        ctx.fillStyle = '#F5F8FF';
+        ctx.font = '700 42px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(side === 'left' ? 'KLYVEN' : 'ANNUAL', 256, 240);
+        ctx.fillStyle = '#54C8FF';
+        ctx.font = '600 18px "Manrope", sans-serif';
+        ctx.fillText(side === 'left' ? 'CREATE • CONNECT' : 'MEETING • 30 DEC', 256, 282);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      const cyanGlowTex = createGlowTexture('rgba(184,233,255,0.95)', 'rgba(23,105,232,0.35)');
+      const mintGlowTex = createGlowTexture('rgba(165,232,209,0.95)', 'rgba(84,200,255,0.28)');
+
+      // Lighting
+      scene.add(new THREE.AmbientLight(0x1769E8, 0.75));
+      const keyLight = new THREE.DirectionalLight(0x54C8FF, 2.6);
+      keyLight.position.set(14, 28, 18);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0xA5E8D1, 1.5);
+      rimLight.position.set(-16, 12, -14);
+      scene.add(rimLight);
+      const impactLight = new THREE.PointLight(0x54C8FF, 0, 35);
+      impactLight.position.set(0, -9.5, -4);
+      scene.add(impactLight);
+
+      // --- 1. HIGH-FI HOLOGRAPHIC GLOBE ---
+      const globeGroup = new THREE.Group();
+      const globeCore = new THREE.Mesh(
+        new THREE.SphereGeometry(2.3, 48, 48),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x0B244D,
+          emissive: 0x1769E8,
+          emissiveIntensity: 0.55,
+          roughness: 0.15,
+          metalness: 0.7,
+          clearcoat: 1.0,
+          transparent: true,
+          opacity: 0.92
+        })
+      );
+
+      // Fibonacci Sphere Point Cloud (1,100 glowing nodes)
+      const nodeCount = 1100;
+      const nodePos = new Float32Array(nodeCount * 3);
+      const phi = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < nodeCount; i++) {
+        const y = 1 - (i / (nodeCount - 1)) * 2;
+        const r = Math.sqrt(1 - y * y);
+        const theta = phi * i;
+        const rad = 2.42 + (i % 7 === 0 ? 0.08 : 0);
+        nodePos[i * 3] = Math.cos(theta) * r * rad;
+        nodePos[i * 3 + 1] = y * rad;
+        nodePos[i * 3 + 2] = Math.sin(theta) * r * rad;
+      }
+      const nodeGeo = new THREE.BufferGeometry();
+      nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
+      const globeNodes = new THREE.Points(
+        nodeGeo,
+        new THREE.PointsMaterial({ color: 0xB8E9FF, size: 0.085, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+      );
+
+      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x54C8FF, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending });
+      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xA5E8D1, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending });
+      const gRing1 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.028, 12, 100), ringMat1);
+      gRing1.rotation.x = Math.PI / 2.4;
+      const gRing2 = new THREE.Mesh(new THREE.TorusGeometry(3.65, 0.02, 12, 100), ringMat2);
+      gRing2.rotation.y = Math.PI / 3;
+      gRing2.rotation.x = -Math.PI / 4;
+      const gRing3 = new THREE.Mesh(new THREE.TorusGeometry(4.1, 0.015, 12, 100), ringMat1);
+      gRing3.rotation.y = -Math.PI / 5;
+
+      const globeHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: cyanGlowTex, color: 0x54C8FF, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      globeHalo.scale.set(11.5, 11.5, 1);
+
+      globeGroup.add(globeCore, globeNodes, gRing1, gRing2, gRing3, globeHalo);
+      scene.add(globeGroup);
+
+      // --- 2. HIGH-FI GOD-RAY MIDNIGHT FOREST ---
+      const forestGroup = new THREE.Group();
+      forestGroup.position.y = -11;
+
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(160, 160, 32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x060A12, roughness: 0.25, metalness: 0.8 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      forestGroup.add(ground);
+
+      // Shockwave Ring on Impact
+      const shockwave = new THREE.Mesh(
+        new THREE.RingGeometry(0.4, 0.75, 64),
+        new THREE.MeshBasicMaterial({ color: 0x54C8FF, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+      );
+      shockwave.rotation.x = -Math.PI / 2;
+      shockwave.position.set(0, 0.08, -4);
+      forestGroup.add(shockwave);
+
+      // Soft Volumetric God-Ray Shafts (zero hard edges)
+      const rayCanvas = document.createElement('canvas');
+      rayCanvas.width = 256;
+      rayCanvas.height = 512;
+      const rCtx = rayCanvas.getContext('2d');
+      const hGrad = rCtx.createLinearGradient(0, 0, 256, 0);
+      hGrad.addColorStop(0, 'rgba(84,200,255,0)');
+      hGrad.addColorStop(0.5, 'rgba(84,200,255,0.16)');
+      hGrad.addColorStop(1, 'rgba(84,200,255,0)');
+      rCtx.fillStyle = hGrad;
+      rCtx.fillRect(0, 0, 256, 512);
+      rCtx.globalCompositeOperation = 'destination-in';
+      const vGrad = rCtx.createLinearGradient(0, 0, 0, 512);
+      vGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      vGrad.addColorStop(0.35, 'rgba(0,0,0,1)');
+      vGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      rCtx.fillStyle = vGrad;
+      rCtx.fillRect(0, 0, 256, 512);
+      const rayTex = new THREE.CanvasTexture(rayCanvas);
+
+      const rayMat = new THREE.MeshBasicMaterial({
+        map: rayTex,
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      for (let i = 0; i < 5; i++) {
+        const ray = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 28), rayMat);
+        ray.position.set(-10 + i * 5.0, 12, -10 - (i % 3) * 4);
+        ray.rotation.z = -0.22;
+        forestGroup.add(ray);
+      }
+
+      // Layered Crystalline Pine Trees with Glowing Rim
+      const treeMatA = new THREE.MeshStandardMaterial({ color: 0x0A162B, roughness: 0.45, metalness: 0.35, flatShading: true });
+      const treeMatB = new THREE.MeshStandardMaterial({ color: 0x10284F, roughness: 0.35, metalness: 0.45, flatShading: true });
+      const trunkMat = new THREE.MeshBasicMaterial({ color: 0x04060B });
+
+      for (let i = 0; i < 84; i++) {
+        const angle = (i / 84) * Math.PI * 2 + (i % 5) * 0.14;
+        const radius = 6.8 + (i % 8) * 3.8;
+        const tx = Math.cos(angle) * radius;
+        const tz = Math.sin(angle) * radius - 5;
+        if (Math.abs(tx) < 5.8 && tz > -7) continue;
+        const scale = 0.85 + (i % 6) * 0.32;
+
+        const tree = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * scale, 0.22 * scale, 1.5 * scale, 6), trunkMat);
+        trunk.position.y = 0.75 * scale;
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.45 * scale, 3.0 * scale, 7), i % 2 === 0 ? treeMatA : treeMatB);
+        c1.position.y = 2.4 * scale;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.1 * scale, 2.6 * scale, 7), treeMatB);
+        c2.position.y = 3.8 * scale;
+        const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.7 * scale, 2.0 * scale, 7), treeMatA);
+        c3.position.y = 5.0 * scale;
+        tree.add(trunk, c1, c2, c3);
+        tree.position.set(tx, 0, tz);
+        forestGroup.add(tree);
+      }
+      scene.add(forestGroup);
+
+      // --- 3. SCULPTED 3D CRYSTAL FALCON + WINGTIP LIGHT TRAILS ---
+      const birdGroup = new THREE.Group();
+      const birdMat = new THREE.MeshPhysicalMaterial({
+        color: 0xF5F8FF,
+        emissive: 0x1769E8,
+        emissiveIntensity: 0.55,
+        roughness: 0.15,
+        metalness: 0.6,
+        clearcoat: 1.0,
+        side: THREE.DoubleSide
+      });
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x54C8FF, transparent: true, opacity: 0.85 });
+
+      const bodyGeo = new THREE.ConeGeometry(0.24, 2.0, 6).rotateX(Math.PI / 2);
+      const bodyMesh = new THREE.Mesh(bodyGeo, birdMat);
+      const headMesh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.65, 5).rotateX(-Math.PI / 2), birdMat);
+      headMesh.position.set(0, 0.08, 1.18);
+      const tailMesh = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 4).rotateX(-Math.PI / 2), birdMat);
+      tailMesh.position.z = -1.15;
+      tailMesh.scale.y = 0.18;
+
+      // Swept-back Falcon Wing Shapes (Inner + Outer Articulated)
+      const innerShape = new THREE.Shape();
+      innerShape.moveTo(0, 0.42);
+      innerShape.lineTo(1.35, 0.25);
+      innerShape.lineTo(1.25, -0.42);
+      innerShape.lineTo(0, -0.32);
+      innerShape.closePath();
+      const innerGeo = new THREE.ShapeGeometry(innerShape);
+      innerGeo.rotateX(-Math.PI / 2);
+
+      const outerShape = new THREE.Shape();
+      outerShape.moveTo(0, 0.25);
+      outerShape.lineTo(1.75, -0.35);
+      outerShape.lineTo(1.45, -0.58);
+      outerShape.lineTo(0, -0.42);
+      outerShape.closePath();
+      const outerGeo = new THREE.ShapeGeometry(outerShape);
+      outerGeo.rotateX(-Math.PI / 2);
+
+      function makeWingSide(flipX) {
+        const innerPivot = new THREE.Group();
+        if (flipX) innerPivot.scale.x = -1;
+        const innerMesh = new THREE.Mesh(innerGeo, birdMat);
+        const innerEdge = new THREE.LineSegments(new THREE.EdgesGeometry(innerGeo), edgeMat);
+        const outerPivot = new THREE.Group();
+        outerPivot.position.x = 1.3;
+        const outerMesh = new THREE.Mesh(outerGeo, birdMat);
+        const outerEdge = new THREE.LineSegments(new THREE.EdgesGeometry(outerGeo), edgeMat);
+        const tipMarker = new THREE.Object3D();
+        tipMarker.position.set(1.7, 0, -0.35);
+        outerPivot.add(outerMesh, outerEdge, tipMarker);
+        innerPivot.add(innerMesh, innerEdge, outerPivot);
+        return { innerPivot, outerPivot, tipMarker };
+      }
+
+      const rightWing = makeWingSide(false);
+      const leftWing = makeWingSide(true);
+
+      const birdGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: mintGlowTex, color: 0x54C8FF, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      birdGlow.scale.set(5.5, 5.5, 1);
+
+      birdGroup.add(bodyMesh, headMesh, tailMesh, rightWing.innerPivot, leftWing.innerPivot, birdGlow);
+      birdGroup.visible = false;
+      scene.add(birdGroup);
+
+      // Wingtip Particle Trails (80 points each)
+      const TRAIL_LEN = 80;
+      function createTrail(colorHex) {
+        const arr = new Float32Array(TRAIL_LEN * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        const pts = new THREE.Points(
+          geo,
+          new THREE.PointsMaterial({ map: cyanGlowTex, color: colorHex, size: 0.42, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        pts.frustumCulled = false;
+        pts.visible = false;
+        scene.add(pts);
+        return { pts, arr };
+      }
+      const leftTrail = createTrail(0x54C8FF);
+      const rightTrail = createTrail(0xA5E8D1);
+      const tipVec = new THREE.Vector3();
+
+      function pushTrail(trail, marker) {
+        marker.getWorldPosition(tipVec);
+        const a = trail.arr;
+        for (let i = TRAIL_LEN - 1; i > 0; i--) {
+          a[i * 3] = a[(i - 1) * 3];
+          a[i * 3 + 1] = a[(i - 1) * 3 + 1];
+          a[i * 3 + 2] = a[(i - 1) * 3 + 2];
+        }
+        a[0] = tipVec.x;
+        a[1] = tipVec.y;
+        a[2] = tipVec.z;
+        trail.pts.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // --- 4. 3D HOLOGRAPHIC KLYVEN PORTAL & CRYSTAL PRISM ---
+      const portalGroup = new THREE.Group();
+      const pRingMat1 = new THREE.MeshBasicMaterial({ color: 0x54C8FF, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+      const pRingMat2 = new THREE.MeshBasicMaterial({ color: 0xA5E8D1, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+      const pRingMat3 = new THREE.MeshBasicMaterial({ color: 0x1769E8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending });
+
+      const pRing1 = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.045, 16, 100), pRingMat1);
+      const pRing2 = new THREE.Mesh(new THREE.TorusGeometry(3.3, 0.032, 16, 100), pRingMat2);
+      const pRing3 = new THREE.Mesh(new THREE.TorusGeometry(4.1, 0.024, 16, 100), pRingMat3);
+
+      const prismGeo = new THREE.OctahedronGeometry(0.95, 0);
+      const prismMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1769E8,
+        emissive: 0x54C8FF,
+        emissiveIntensity: 0.9,
+        roughness: 0.1,
+        metalness: 0.5,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0
+      });
+      const portalPrism = new THREE.Mesh(prismGeo, prismMat);
+      const prismEdgeMat = new THREE.LineBasicMaterial({ color: 0xB8E9FF, transparent: true, opacity: 0 });
+      portalPrism.add(new THREE.LineSegments(new THREE.EdgesGeometry(prismGeo), prismEdgeMat));
+
+      const portalGlowSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: cyanGlowTex, color: 0x54C8FF, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      portalGlowSprite.scale.set(12, 12, 1);
+
+      portalGroup.add(pRing1, pRing2, pRing3, portalPrism, portalGlowSprite);
+      portalGroup.position.set(0, 0, 4.8);
+      portalGroup.visible = false;
+      scene.add(portalGroup);
+
+      // Swirling Energy Motes (160 motes)
+      const BURST_COUNT = 160;
+      const burstDirs = [];
+      const burstPos = new Float32Array(BURST_COUNT * 3);
+      for (let i = 0; i < BURST_COUNT; i++) {
+        const a = (i / BURST_COUNT) * Math.PI * 2 + (i % 3) * 0.2;
+        const speed = 1.6 + (i % 7) * 0.55;
+        burstDirs.push({
+          angle: a,
+          speed,
+          vz: (Math.sin(i * 1.7) * 1.2)
+        });
+      }
+      const burstGeo = new THREE.BufferGeometry();
+      burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+      const burstMat = new THREE.PointsMaterial({
+        map: mintGlowTex,
+        color: 0xB8E9FF,
+        size: 0.55,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const burstParticles = new THREE.Points(burstGeo, burstMat);
+      burstParticles.position.set(0, 0, 4.8);
+      burstParticles.visible = false;
+      scene.add(burstParticles);
+
+      // --- 5. BIOLUMINESCENT PARTICLES ---
+      const pCount = 650;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPos[i * 3] = (Math.random() - 0.5) * 70;
+        pPos[i * 3 + 1] = (Math.random() - 0.25) * 44;
+        pPos[i * 3 + 2] = (Math.random() - 0.5) * 70;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      const particles = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ map: cyanGlowTex, color: 0x54C8FF, size: 0.45, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      scene.add(particles);
+
+      const slidesViewport = document.querySelector('.slides-viewport');
+      const clock = new THREE.Clock();
+      function smoothstep(min, max, val) {
+        const x = Math.max(0, Math.min(1, (val - min) / (max - min)));
+        return x * x * (3 - 2 * x);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        particles.rotation.y += dt * 0.035;
+
+        if (!introFinished) {
+          introElapsed += dt;
+          const t = introElapsed;
+          introTimelineFill.style.width = `${Math.min(100, (t / INTRO_DURATION) * 100)}%`;
+
+          // ACT 1: Holographic Globe Orbit (0 - 2.6s)
+          if (t < 2.6) {
+            introCaption.textContent = 'ENTERING KLYVEN ORBIT';
+            const p = smoothstep(0, 2.6, t);
+            globeGroup.visible = true;
+            birdGroup.visible = false;
+            leftTrail.pts.visible = false;
+            rightTrail.pts.visible = false;
+            portalGroup.visible = false;
+            burstParticles.visible = false;
+            shockwave.material.opacity = 0;
+            impactLight.intensity = 0;
+            camera.fov = 46;
+            camera.updateProjectionMatrix();
+
+            globeGroup.position.set(Math.sin(p * Math.PI) * -6, 8 - p * 12.2, -12 + p * 9);
+            globeGroup.rotation.y += dt * 1.1;
+            gRing1.rotation.z += dt * 0.8;
+            gRing2.rotation.z -= dt * 1.1;
+            gRing3.rotation.x += dt * 0.6;
+            globeGroup.scale.setScalar(1.0);
+
+            camera.position.set(Math.sin(p * 1.3) * 3.5, 9.5 - p * 10.5, 25 - p * 9);
+            camera.lookAt(globeGroup.position.x * 0.45, globeGroup.position.y * 0.55, -2);
+          }
+          // ACT 2: Drops Into Midnight Forest + Shockwave (2.6 - 4.7s)
+          else if (t < 4.7) {
+            introCaption.textContent = 'DESCENDING INTO THE FOREST';
+            const p = smoothstep(2.6, 4.7, t);
+            globeGroup.visible = p < 0.78;
+            globeGroup.position.set(0, -4.2 - p * 6.5, -3);
+            globeGroup.rotation.y += dt * (2 + p * 6);
+            globeGroup.scale.setScalar(Math.max(0.01, 1 - smoothstep(0.5, 0.78, p)));
+
+            if (p > 0.45) {
+              const sw = (p - 0.45) / 0.55;
+              shockwave.scale.setScalar(1 + sw * 26);
+              shockwave.material.opacity = (1 - sw) * 0.9;
+              impactLight.intensity = (1 - sw) * 6;
+            }
+
+            camera.position.set(Math.sin(p * Math.PI) * 2.2, -1 - p * 5.0, 16 - p * 4);
+            camera.lookAt(0, -7.8, -4);
+          }
+          // ACT 3: Crystal Falcon Soars Through Clear Canyon -> Ignites 3D Portal (4.7 - 8.0s)
+          else if (t < 8.0) {
+            globeGroup.visible = false;
+            shockwave.material.opacity = 0;
+            impactLight.intensity = 0;
+
+            if (t < 6.6) {
+              introCaption.textContent = 'A MESSENGER TAKES FLIGHT';
+              birdGroup.visible = true;
+              leftTrail.pts.visible = true;
+              rightTrail.pts.visible = true;
+              portalGroup.visible = false;
+              burstParticles.visible = false;
+
+              const fp = smoothstep(4.7, 6.6, t);
+              const bx = Math.sin(fp * Math.PI * 1.5) * 2.2 * (1 - fp);
+              const by = -5.8 + fp * 6.0;
+              const bz = -4.5 + fp * 9.3;
+              birdGroup.position.set(bx, by, bz);
+              birdGroup.rotation.y = Math.cos(fp * Math.PI * 1.5) * 0.32 * (1 - fp);
+              birdGroup.rotation.z = -Math.cos(fp * Math.PI * 1.5) * 0.28 * (1 - fp);
+              birdGroup.rotation.x = -0.15 * (1 - fp);
+
+              const flap = Math.sin(t * 14);
+              rightWing.innerPivot.rotation.z = flap * 0.58;
+              rightWing.outerPivot.rotation.z = Math.sin(t * 14 - 0.8) * 0.52;
+              leftWing.innerPivot.rotation.z = -flap * 0.58;
+              leftWing.outerPivot.rotation.z = -Math.sin(t * 14 - 0.8) * 0.52;
+              birdGroup.scale.setScalar(0.85 + fp * 0.45);
+
+              birdGroup.updateMatrixWorld(true);
+              pushTrail(leftTrail, leftWing.tipMarker);
+              pushTrail(rightTrail, rightWing.tipMarker);
+
+              camera.position.set(bx * 0.2, -3.5 + fp * 3.5, 13.0);
+              camera.lookAt(bx * 0.4, by * 0.55, bz * 0.2);
+            } else {
+              introCaption.textContent = 'IGNITING KLYVEN PORTAL';
+              const mp = smoothstep(6.6, 8.0, t);
+
+              // Falcon spirals and dives straight into the glowing crystal prism
+              birdGroup.visible = mp < 0.72;
+              leftTrail.pts.visible = mp < 0.65;
+              rightTrail.pts.visible = mp < 0.65;
+              const spiralR = (1 - mp) * 2.4;
+              const spiralA = mp * Math.PI * 2.5;
+              birdGroup.position.set(Math.cos(spiralA) * spiralR, Math.sin(spiralA) * spiralR * 0.6, 4.8 + (1 - mp) * 1.2);
+              birdGroup.rotation.z = -spiralA * 0.4;
+              birdGroup.rotation.y = Math.sin(spiralA) * 0.5;
+              birdGroup.scale.setScalar(Math.max(0.05, 1.25 * (1 - mp * 1.25)));
+              if (birdGroup.visible) {
+                birdGroup.updateMatrixWorld(true);
+                pushTrail(leftTrail, leftWing.tipMarker);
+                pushTrail(rightTrail, rightWing.tipMarker);
+              }
+
+              // 3D Holographic Portal Rings + Crystal Prism assemble & spin
+              portalGroup.visible = true;
+              portalGroup.position.set(0, 0, 4.8);
+              portalGroup.scale.setScalar(0.35 + mp * 0.65);
+              pRing1.rotation.z += dt * 1.8;
+              pRing1.rotation.x = (1 - mp) * 0.8;
+              pRing2.rotation.z -= dt * 2.4;
+              pRing2.rotation.y = (1 - mp) * -0.7;
+              pRing3.rotation.z += dt * 1.2;
+              portalPrism.rotation.y += dt * 3.0;
+              portalPrism.rotation.x += dt * 1.6;
+              portalPrism.scale.setScalar(mp);
+
+              pRingMat1.opacity = mp * 0.92;
+              pRingMat2.opacity = mp * 0.85;
+              pRingMat3.opacity = mp * 0.72;
+              prismMat.opacity = mp * 0.92;
+              prismEdgeMat.opacity = mp * 0.95;
+              portalGlowSprite.material.opacity = mp * 0.75;
+
+              // Swirling Energy Motes
+              burstParticles.visible = true;
+              burstMat.opacity = mp * 0.9;
+              const bArr = burstGeo.attributes.position.array;
+              for (let i = 0; i < BURST_COUNT; i++) {
+                const a = burstDirs[i].angle + mp * 3.2;
+                const rad = (0.6 + burstDirs[i].speed * 1.1) * mp;
+                bArr[i * 3] = Math.cos(a) * rad;
+                bArr[i * 3 + 1] = Math.sin(a) * rad * 0.75;
+                bArr[i * 3 + 2] = burstDirs[i].vz * (1 - mp * 0.5);
+              }
+              burstGeo.attributes.position.needsUpdate = true;
+
+              camera.position.set(0, 0, 12.8);
+              camera.lookAt(0, 0, 0);
+            }
+          }
+          // ACT 4: 3D Camera Warp Dive Through the Portal -> Presentation Materializes (8.0 - 9.8s)
+          else if (t < INTRO_DURATION) {
+            introCaption.textContent = 'ENTERING ANNUAL MEETING';
+            const p = smoothstep(8.0, INTRO_DURATION, t);
+
+            birdGroup.visible = false;
+            leftTrail.pts.visible = false;
+            rightTrail.pts.visible = false;
+            portalGroup.visible = true;
+            burstParticles.visible = p < 0.75;
+            burstMat.opacity = Math.max(0, (1 - p / 0.75) * 0.85);
+
+            // Camera warps forward straight through the spinning 3D rings
+            camera.position.set(0, 0, 12.8 - p * 11.4);
+            camera.fov = 46 + Math.sin(p * Math.PI) * 24;
+            camera.updateProjectionMatrix();
+            camera.lookAt(0, 0, 0);
+
+            portalGroup.scale.setScalar(1.0 + p * 2.4);
+            pRing1.rotation.z += dt * 3.2;
+            pRing2.rotation.z -= dt * 4.0;
+            pRing3.rotation.z += dt * 2.2;
+            portalPrism.rotation.y += dt * 5.0;
+            portalPrism.scale.setScalar(1 + p * 1.5);
+
+            const fadeOut = 1 - smoothstep(0.35, 0.95, p);
+            pRingMat1.opacity = 0.92 * fadeOut;
+            pRingMat2.opacity = 0.85 * fadeOut;
+            pRingMat3.opacity = 0.72 * fadeOut;
+            prismMat.opacity = 0.92 * fadeOut;
+            prismEdgeMat.opacity = 0.95 * fadeOut;
+            portalGlowSprite.material.opacity = 0.75 * fadeOut;
+
+            if (p > 0.28 && !deckShell.classList.contains('is-open')) {
+              deckShell.classList.add('is-open');
+              introHud.classList.add('is-hidden');
+              const activeSlide = slides[current];
+              if (activeSlide) {
+                activeSlide.classList.remove('is-active');
+                void activeSlide.offsetWidth;
+                activeSlide.classList.add('is-active');
+              }
+            }
+          } else {
+            portalGroup.visible = false;
+            burstParticles.visible = false;
+            camera.fov = 46;
+            camera.updateProjectionMatrix();
+            openDeckShell();
+          }
+        } else {
+          // Live 3D Backdrop + Holographic Presentation Tilt
+          globeGroup.visible = true;
+          birdGroup.visible = false;
+          leftTrail.pts.visible = false;
+          rightTrail.pts.visible = false;
+          portalGroup.visible = false;
+          burstParticles.visible = false;
+
+          if (camera.fov !== 46) {
+            camera.fov = 46;
+            camera.updateProjectionMatrix();
+          }
+
+          globeGroup.position.set(7.6 + mouseNX * 0.9 - slideTargetYaw * 6, 1.0 - mouseNY * 0.6, -6.5);
+          globeGroup.scale.setScalar(0.88);
+          globeGroup.rotation.y += dt * 0.32;
+          gRing1.rotation.z += dt * 0.35;
+          gRing2.rotation.z -= dt * 0.45;
+
+          camera.position.x += (mouseNX * 1.4 + slideTargetYaw * 4 - camera.position.x) * 0.05;
+          camera.position.y += (-mouseNY * 0.9 - camera.position.y) * 0.05;
+          camera.position.z += (18.5 - camera.position.z) * 0.05;
+          camera.lookAt(0, -1, 0);
+
+          if (slidesViewport) {
+            slidesViewport.style.transform = `rotateY(${mouseNX * 2.2}deg) rotateX(${-mouseNY * 1.6}deg)`;
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    } else {
+      openDeckShell();
+    }
+  </script>
+
+
+</body></html>
