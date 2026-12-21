@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { VideoExportModal } from './components/VideoExportModal';
+import type { ExportController } from './utils/videoExporter';
 
 const ORIGINAL_AMBIENT_BG =
   'https://lh3.googleusercontent.com/aida/ALJJyrBKGsi5IpvYZEuid0eHQYuAPhJkvXoEdADgJlOV-w0KdgQOrvIu2AYRwFhHUp_PovRRy6sYUkgMw6vyEyhGo9zVb4F47YD35srI5GwOIrLEwgCo74OrUi-9m6lRWCEJHlzZxNxQl2dHT7AzxgQAAM7wIjAmMitBW3HnQKvGenlKK-TSTx2A-P937qHAL97a6T31hQXF7nXCpsY4Ohh4_2j2-oFJg8kiP9eC7iEtMkkixbxJUkhZ0ToRG_5A0ERJ3A';
@@ -22,6 +24,8 @@ export default function App() {
   const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
 
   const [scale, setScale] = useState(1);
+  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  const exportControllerRef = useRef<ExportController | null>(null);
 
   useEffect(() => {
     const updateScale = () => {
@@ -135,6 +139,8 @@ export default function App() {
       introCaption!.textContent = 'ENTERING KLYVEN ORBIT';
     }
 
+
+
     const skipIntroBtn = deck.querySelector<HTMLButtonElement>('#skipIntroBtn');
     const replayIntroBtn = deck.querySelector<HTMLButtonElement>('#replayIntroBtn');
     const closingReplayBtn = deck.querySelector<HTMLButtonElement>('#closingReplayBtn');
@@ -214,6 +220,7 @@ export default function App() {
         canvas,
         alpha: true,
         antialias: true,
+        preserveDrawingBuffer: true,
         powerPreference: 'high-performance',
       });
     } catch {
@@ -234,8 +241,9 @@ export default function App() {
       const camera = new THREE.PerspectiveCamera(46, initialW / initialH, 0.1, 240);
       camera.position.set(0, 8, 28);
 
+      let exporting = false;
       const onResizeWebGL = () => {
-        if (!renderer) return;
+        if (!renderer || exporting) return;
         const w = window.innerWidth || 1280;
         const h = window.innerHeight || 720;
         camera.aspect = w / h;
@@ -704,19 +712,22 @@ export default function App() {
         return x * x * (3 - 2 * x);
       }
 
-      const animate = () => {
-        if (disposed) return;
-        animId = requestAnimationFrame(animate);
-        const dt = Math.min(clock.getDelta(), 0.05);
+      function stepScene(
+        t: number,
+        dt: number,
+        isIntroMode: boolean,
+        activeSlideIndex: number,
+        isExport: boolean
+      ) {
         particles.rotation.y += dt * 0.035;
 
-        if (!introFinished) {
-          introElapsed += dt;
-          const t = introElapsed;
-          introTimelineFill!.style.width = `${Math.min(100, (t / INTRO_DURATION) * 100)}%`;
+        if (isIntroMode) {
+          if (!isExport) {
+            introTimelineFill!.style.width = `${Math.min(100, (t / INTRO_DURATION) * 100)}%`;
+          }
 
           if (t < 2.6) {
-            introCaption!.textContent = 'ENTERING KLYVEN ORBIT';
+            if (!isExport) introCaption!.textContent = 'ENTERING KLYVEN ORBIT';
             const p = smoothstep(0, 2.6, t);
             globeGroup.visible = true;
             birdGroup.visible = false;
@@ -739,7 +750,7 @@ export default function App() {
             camera.position.set(Math.sin(p * 1.3) * 3.5, 9.5 - p * 10.5, 25 - p * 9);
             camera.lookAt(globeGroup.position.x * 0.45, globeGroup.position.y * 0.55, -2);
           } else if (t < 4.7) {
-            introCaption!.textContent = 'DESCENDING INTO THE FOREST';
+            if (!isExport) introCaption!.textContent = 'DESCENDING INTO THE FOREST';
             const p = smoothstep(2.6, 4.7, t);
             globeGroup.visible = p < 0.78;
             globeGroup.position.set(0, -4.2 - p * 6.5, -3);
@@ -761,7 +772,7 @@ export default function App() {
             impactLight.intensity = 0;
 
             if (t < 6.6) {
-              introCaption!.textContent = 'A MESSENGER TAKES FLIGHT';
+              if (!isExport) introCaption!.textContent = 'A MESSENGER TAKES FLIGHT';
               birdGroup.visible = true;
               leftTrail.pts.visible = true;
               rightTrail.pts.visible = true;
@@ -791,7 +802,7 @@ export default function App() {
               camera.position.set(bx * 0.2, -3.5 + fp * 3.5, 13.0);
               camera.lookAt(bx * 0.4, by * 0.55, bz * 0.2);
             } else {
-              introCaption!.textContent = 'IGNITING KLYVEN PORTAL';
+              if (!isExport) introCaption!.textContent = 'IGNITING KLYVEN PORTAL';
               const mp = smoothstep(6.6, 8.0, t);
 
               birdGroup.visible = mp < 0.72;
@@ -848,7 +859,7 @@ export default function App() {
               camera.lookAt(0, 0, 0);
             }
           } else if (t < INTRO_DURATION) {
-            introCaption!.textContent = 'ENTERING ANNUAL MEETING';
+            if (!isExport) introCaption!.textContent = 'ENTERING ANNUAL MEETING';
             const p = smoothstep(8.0, INTRO_DURATION, t);
 
             birdGroup.visible = false;
@@ -878,7 +889,7 @@ export default function App() {
             prismEdgeMat.opacity = 0.95 * fadeOut;
             portalGlowMat.opacity = 0.75 * fadeOut;
 
-            if (p > 0.28 && !deckShell!.classList.contains('is-open')) {
+            if (!isExport && p > 0.28 && !deckShell!.classList.contains('is-open')) {
               deckShell!.classList.add('is-open');
               introHud!.classList.add('is-hidden');
               const activeSlide = slides[current];
@@ -893,7 +904,7 @@ export default function App() {
             burstParticles.visible = false;
             camera.fov = 46;
             camera.updateProjectionMatrix();
-            openDeckShell();
+            if (!isExport) openDeckShell();
           }
         } else {
           globeGroup.visible = true;
@@ -908,27 +919,151 @@ export default function App() {
             camera.updateProjectionMatrix();
           }
 
-          globeGroup.position.set(7.6 + mouseNX * 0.9 - slideTargetYaw * 6, 1.0 - mouseNY * 0.6, -6.5);
+          const nx = isExport ? 0 : mouseNX;
+          const ny = isExport ? 0 : mouseNY;
+          const yaw = isExport ? (activeSlideIndex - 2.5) * 0.14 : slideTargetYaw;
+
+          globeGroup.position.set(7.6 + nx * 0.9 - yaw * 6, 1.0 - ny * 0.6, -6.5);
           globeGroup.scale.setScalar(0.88);
           globeGroup.rotation.y += dt * 0.32;
           gRing1.rotation.z += dt * 0.35;
           gRing2.rotation.z -= dt * 0.45;
 
-          camera.position.x += (mouseNX * 1.4 + slideTargetYaw * 4 - camera.position.x) * 0.05;
-          camera.position.y += (-mouseNY * 0.9 - camera.position.y) * 0.05;
-          camera.position.z += (18.5 - camera.position.z) * 0.05;
+          const ease = isExport ? 0.08 : 0.05;
+          camera.position.x += (nx * 1.4 + yaw * 4 - camera.position.x) * ease;
+          camera.position.y += (-ny * 0.9 - camera.position.y) * ease;
+          camera.position.z += (18.5 - camera.position.z) * ease;
           camera.lookAt(0, -1, 0);
 
-          slidesViewport!.style.transform = `rotateY(${mouseNX * 2.2}deg) rotateX(${-mouseNY * 1.6}deg)`;
+          if (!isExport) {
+            slidesViewport!.style.transform = `rotateY(${nx * 2.2}deg) rotateX(${-ny * 1.6}deg)`;
+          }
         }
+      }
 
+      const animate = () => {
+        if (disposed || exporting) return;
+        animId = requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        if (!introFinished) {
+          introElapsed += dt;
+        }
+        stepScene(introElapsed, dt, !introFinished, current, false);
         renderer!.render(scene, camera);
+      };
+
+      // Saved live state while running deterministic offline HD video export
+      let savedPixelRatio = 1;
+      let savedFov = 46;
+      let savedIntroElapsed = 0;
+      let savedIntroFinished = false;
+      let savedCurrent = 0;
+      const savedCamPos = new THREE.Vector3();
+      let savedParticlesRotY = 0;
+      const savedGlobeRot = new THREE.Euler();
+      const savedGRing1Rot = new THREE.Euler();
+      const savedGRing2Rot = new THREE.Euler();
+      const savedGRing3Rot = new THREE.Euler();
+      const savedPRing1Rot = new THREE.Euler();
+      const savedPRing2Rot = new THREE.Euler();
+      const savedPRing3Rot = new THREE.Euler();
+      const savedPrismRot = new THREE.Euler();
+
+      exportControllerRef.current = {
+        beginExport: (width: number, height: number) => {
+          stopAuto();
+          savedPixelRatio = renderer!.getPixelRatio();
+          savedFov = camera.fov;
+          savedIntroElapsed = introElapsed;
+          savedIntroFinished = introFinished;
+          savedCurrent = current;
+          savedCamPos.copy(camera.position);
+          savedParticlesRotY = particles.rotation.y;
+          savedGlobeRot.copy(globeGroup.rotation);
+          savedGRing1Rot.copy(gRing1.rotation);
+          savedGRing2Rot.copy(gRing2.rotation);
+          savedGRing3Rot.copy(gRing3.rotation);
+          savedPRing1Rot.copy(pRing1.rotation);
+          savedPRing2Rot.copy(pRing2.rotation);
+          savedPRing3Rot.copy(pRing3.rotation);
+          savedPrismRot.copy(portalPrism.rotation);
+
+          exporting = true;
+          cancelAnimationFrame(animId);
+
+          leftTrail.arr.fill(0);
+          leftTrail.pts.geometry.attributes.position.needsUpdate = true;
+          rightTrail.arr.fill(0);
+          rightTrail.pts.geometry.attributes.position.needsUpdate = true;
+
+          particles.rotation.y = 0;
+          globeGroup.rotation.set(0, 0, 0);
+          gRing1.rotation.set(Math.PI / 2.4, 0, 0);
+          gRing2.rotation.set(-Math.PI / 4, Math.PI / 3, 0);
+          gRing3.rotation.set(0, -Math.PI / 5, 0);
+          pRing1.rotation.set(0, 0, 0);
+          pRing2.rotation.set(0, 0, 0);
+          pRing3.rotation.set(0, 0, 0);
+          portalPrism.rotation.set(0, 0, 0);
+          shockwave.scale.setScalar(1);
+          shockwaveMat.opacity = 0;
+          impactLight.intensity = 0;
+          portalGroup.visible = false;
+          burstParticles.visible = false;
+          birdGroup.visible = false;
+
+          renderer!.setPixelRatio(1);
+          renderer!.setSize(width, height, false);
+          camera.aspect = width / height;
+          camera.fov = 46;
+          camera.updateProjectionMatrix();
+        },
+        renderExportFrame: (elapsed: number, dt: number, slideIndex: number, isIntro: boolean) => {
+          if (disposed || !renderer) return;
+          stepScene(elapsed, dt, isIntro, slideIndex, true);
+          renderer.render(scene, camera);
+        },
+        endExport: () => {
+          if (disposed || !renderer) return;
+          const w = window.innerWidth || 1280;
+          const h = window.innerHeight || 720;
+          renderer.setPixelRatio(savedPixelRatio);
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.fov = savedFov;
+          camera.position.copy(savedCamPos);
+          camera.updateProjectionMatrix();
+
+          introElapsed = savedIntroElapsed;
+          introFinished = savedIntroFinished;
+          current = savedCurrent;
+          particles.rotation.y = savedParticlesRotY;
+          globeGroup.rotation.copy(savedGlobeRot);
+          gRing1.rotation.copy(savedGRing1Rot);
+          gRing2.rotation.copy(savedGRing2Rot);
+          gRing3.rotation.copy(savedGRing3Rot);
+          pRing1.rotation.copy(savedPRing1Rot);
+          pRing2.rotation.copy(savedPRing2Rot);
+          pRing3.rotation.copy(savedPRing3Rot);
+          portalPrism.rotation.copy(savedPrismRot);
+
+          leftTrail.arr.fill(0);
+          leftTrail.pts.geometry.attributes.position.needsUpdate = true;
+          rightTrail.arr.fill(0);
+          rightTrail.pts.geometry.attributes.position.needsUpdate = true;
+
+          clock.getDelta();
+          exporting = false;
+          animId = requestAnimationFrame(animate);
+        },
+        getCanvas: () => canvas,
       };
 
       animate();
 
       return () => {
         disposed = true;
+        exportControllerRef.current = null;
         cancelAnimationFrame(animId);
         stopAuto();
         window.removeEventListener('resize', onResizeWebGL);
@@ -1457,6 +1592,14 @@ export default function App() {
               <button className="nav-btn" id="replayIntroBtn" type="button">
                 3D Intro
               </button>
+              <button
+                className="nav-btn"
+                id="exportVideoBtn"
+                type="button"
+                onClick={() => setVideoModalOpen(true)}
+              >
+                Video
+              </button>
               <button className="nav-btn" id="autoBtn" type="button" ref={autoBtnRef}>
                 Auto
               </button>
@@ -1481,6 +1624,13 @@ export default function App() {
           </footer>
         </div>
       </main>
+
+      <VideoExportModal
+        open={videoModalOpen}
+        onClose={() => setVideoModalOpen(false)}
+        controllerRef={exportControllerRef}
+        ambientBgUrl={ORIGINAL_AMBIENT_BG}
+      />
     </div>
   );
 }
